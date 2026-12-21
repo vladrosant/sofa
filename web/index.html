@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#10110f">
+  <title>Sofa · PC remote</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><div class="brand"><span class="dot"></span><div><h1>Sofa</h1><p>YOUR DESK, FROM THE COUCH</p></div></div><span id="status" class="status">Not paired</span></header>
+    <section id="pair" class="panel pair-panel">
+      <div class="eyebrow">CONNECT TO YOUR COMPUTER</div>
+      <h2>Settle in.</h2>
+      <p>Enter the six digit pairing PIN shown in the Sofa window on your computer.</p>
+      <form id="pair-form"><input id="pin" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-label="Six digit pairing PIN" required><button class="primary" type="submit">Pair this phone <span>→</span></button></form>
+      <p id="pair-error" class="error" aria-live="polite"></p>
+      <div class="note"><span>◉</span> This works only over your local network.</div>
+    </section>
+    <section id="remote" hidden>
+      <div class="control-head"><div><div class="eyebrow">CONNECTED TO YOUR PC</div><h2>What’s on your mind?</h2></div><button id="disconnect" class="quiet">Disconnect</button></div>
+      <div id="pad" class="pad" role="application" aria-label="Touchpad. Drag to move the mouse. Tap to left click; use the buttons below for clicks."><div class="pad-inner"><span class="pad-icon">⌖</span><span class="pad-label">TOUCHPAD</span><span class="pad-hint">Drag to move · two fingers to scroll</span></div></div>
+      <div class="mouse-buttons"><button data-click="left" class="mouse-button"><span class="mouse-icon">↖</span>Left click</button><button data-click="right" class="mouse-button"><span class="mouse-icon">↗</span>Right click</button></div>
+      <div class="keyboard-head"><div><div class="eyebrow">QUICK KEYS</div><h3>Keyboard</h3></div><div class="key-shortcuts"><button data-key="Escape">esc</button><button data-key="Tab">tab</button><button data-key="Backspace">⌫</button><button data-key="Enter" class="enter-key">↵</button></div></div>
+      <div id="keyboard" class="keyboard" aria-label="On-screen keyboard">
+        <div class="key-row"><button data-key="Q">Q</button><button data-key="W">W</button><button data-key="E">E</button><button data-key="R">R</button><button data-key="T">T</button><button data-key="Y">Y</button><button data-key="U">U</button><button data-key="I">I</button><button data-key="O">O</button><button data-key="P">P</button></div>
+        <div class="key-row inset"><button data-key="A">A</button><button data-key="S">S</button><button data-key="D">D</button><button data-key="F">F</button><button data-key="G">G</button><button data-key="H">H</button><button data-key="J">J</button><button data-key="K">K</button><button data-key="L">L</button></div>
+        <div class="key-row"><button data-key="Z">Z</button><button data-key="X">X</button><button data-key="C">C</button><button data-key="V">V</button><button data-key="B">B</button><button data-key="N">N</button><button data-key="M">M</button></div>
+        <div class="key-row bottom-row"><button data-key="ArrowUp">↑</button><button data-key="ArrowLeft">←</button><button data-key="Space" class="space-key">space</button><button data-key="ArrowRight">→</button><button data-key="ArrowDown">↓</button></div>
+      </div>
+      <p class="footnote">Each key sends one press. Click outside fields to avoid typing into this page.</p>
+    </section>
+    <footer><span>SOFA · LOCAL CONTROL</span><span>Built for a slower evening.</span></footer>
+  </main>
+</body>
+</html>
