@@ -1,3 +1,4 @@
+[download sofa for android](https://github.com/vladrosant/sofa/releases/latest/download/Sofa-Android.apk)
 # sofa - a mouse and keyboard for your pc
 
 use your android phone to control your windows or linux pc without getting up from the couch
