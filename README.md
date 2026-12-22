@@ -1,7 +1,10 @@
-[download sofa for android](https://github.com/vladrosant/sofa/releases/latest/download/Sofa-Android.apk)
 # sofa - a mouse and keyboard for your pc
 
 use your android phone to control your windows or linux pc without getting up from the couch
+
+[![android - download apk](https://img.shields.io/badge/android-download%20apk-27864B?logo=android&logoColor=white)](https://github.com/vladrosant/sofa/releases/latest/download/Sofa-Android.apk)
+[![windows - setup](https://img.shields.io/badge/windows-setup-0078D4)](#windows)
+[![linux - experimental](https://img.shields.io/badge/linux-experimental-E67424?logo=linux&logoColor=white)](#linux)
 
 ## requirements
 
@@ -42,6 +45,11 @@ x11 uses xdotool. on wayland, your desktop needs a remote desktop portal that su
 
 ### phone
 
+[download the latest apk](https://github.com/vladrosant/sofa/releases/latest/download/Sofa-Android.apk) and open it on your phone to install sofa.
+
+<details>
+<summary>build from source</summary>
+
 open the `android` folder in android studio or build the apk from the project folder with the android sdk configured
 
 ```powershell
@@ -50,6 +58,8 @@ cd android
 ```
 
 copy `app/build/outputs/apk/debug/app-debug.apk` to your phone and open it to install sofa.
+
+</details>
 
 ## pairing
 
