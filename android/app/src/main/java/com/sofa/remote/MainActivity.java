@@ -273,7 +273,7 @@ public final class MainActivity extends Activity {
         content.addView(label("YOUR DESK, FROM THE COUCH", 10, ACCENT, true));
         TextView headline = label("Pair your PC", 33, INK, true);
         addTop(content, headline, 9);
-        TextView intro = label("Choose Pair new device in the Windows tray. Select the matching PC below or enter its address.", 14, MUTED, false);
+        TextView intro = label("Choose Pair new device on your computer. Select the matching PC below or enter its address.", 14, MUTED, false);
         intro.setLineSpacing(dp(3), 1f);
         addTop(content, intro, 7);
 
@@ -347,8 +347,97 @@ public final class MainActivity extends Activity {
         }
         addTop(content, quick, 8);
 
-        TextView typingLabel = label("Type with your phone keyboard", 13, INK, true);
-        addTop(content, typingLabel, 15);
+        LinearLayout modes=new LinearLayout(this);
+        Button live=button("Live keys",true);
+        Button compose=button("Compose",false);
+        modes.addView(live,new LinearLayout.LayoutParams(0,dp(44),1));
+        modes.addView(compose,new LinearLayout.LayoutParams(0,dp(44),1));
+        addTop(content,modes,10);
+        LinearLayout keys=new LinearLayout(this), nativeBox=new LinearLayout(this);
+        keys.setOrientation(LinearLayout.VERTICAL);
+        nativeBox.setOrientation(LinearLayout.VERTICAL);
+        addTop(content,keys,6);
+        addTop(content,nativeBox,6);
+        buildKeys(keys,false,false);
+        buildCompose(nativeBox);
+        nativeBox.setVisibility(View.GONE);
+        live.setOnClickListener(v->{
+            getSystemService(android.view.inputmethod.InputMethodManager.class)
+                .hideSoftInputFromWindow(editor.getWindowToken(),0);
+            editor.clearFocus();
+            nativeBox.setVisibility(View.GONE);
+            keys.setVisibility(View.VISIBLE);
+            selectMode(live,compose);
+        });
+        compose.setOnClickListener(v->{
+            keys.setVisibility(View.GONE);
+            nativeBox.setVisibility(View.VISIBLE);
+            selectMode(compose,live);
+            editor.requestFocus();
+            editor.post(()->getSystemService(android.view.inputmethod.InputMethodManager.class)
+                .showSoftInput(editor,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT));
+        });
+    }
+
+    private void selectMode(Button active,Button inactive){
+        active.setBackground(tintDrawable(ACCENT,ACCENT,8));
+        active.setTextColor(BG);
+        inactive.setBackground(tintDrawable(PANEL,LINE,8));
+        inactive.setTextColor(INK);
+    }
+
+    private void keyButton(LinearLayout row,String caption,float weight,Runnable press){
+        Button key=button(caption,false);
+        key.setMinWidth(0);
+        key.setMinimumWidth(0);
+        key.setPadding(0,0,0,0);
+        key.setTextSize(caption.length()>1?12:16);
+        key.setOnClickListener(v->{
+            if(!online){
+                Toast.makeText(this,"Connect or resume Sofa to type",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+            press.run();
+        });
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(46),weight);
+        params.setMargins(dp(1),dp(2),dp(1),dp(2));
+        row.addView(key,params);
+    }
+
+    private void buildKeys(LinearLayout keys,boolean shift,boolean symbols){
+        keys.removeAllViews();
+        String[] rows=symbols ? new String[]{"1234567890","!@#$%^&*()","-_=+[]{}<>","\\|/;:'\"\u0060~?"}
+            : new String[]{"1234567890","qwertyuiop","asdfghjkl","zxcvbnm,."};
+        for(String letters:rows){
+            LinearLayout row=new LinearLayout(this);
+            keys.addView(row);
+            for(char ch:letters.toCharArray()){
+                String value=String.valueOf(shift?Character.toUpperCase(ch):ch);
+                keyButton(row,value,1,()->{
+                    action("type",json("text",value));
+                    if(shift)buildKeys(keys,false,false);
+                });
+            }
+        }
+        LinearLayout bottom=new LinearLayout(this);
+        keys.addView(bottom);
+        keyButton(bottom,symbols?"abc":"#+=",1.3f,()->buildKeys(keys,false,!symbols));
+        if(!symbols)keyButton(bottom,shift?"SHIFT":"shift",1.4f,()->buildKeys(keys,!shift,false));
+        keyButton(bottom,"space",3,()->sendKey("Space"));
+        keyButton(bottom,"\u232b",1.4f,()->sendKey("Backspace"));
+        keyButton(bottom,"\u21b5",1.4f,()->sendKey("Enter"));
+        LinearLayout arrows=new LinearLayout(this);
+        keys.addView(arrows);
+        String[] names={"ArrowLeft","ArrowUp","ArrowDown","ArrowRight","Delete"};
+        String[] labels={"\u2190","\u2191","\u2193","\u2192","del"};
+        for(int i=0;i<names.length;i++){
+            String name=names[i];
+            keyButton(arrows,labels[i],1,()->sendKey(name));
+        }
+    }
+
+    private void buildCompose(LinearLayout content){
         EditText text = field("Tap here to open your keyboard", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         editor=text;
         text.setSingleLine(false);
@@ -584,7 +673,11 @@ public final class MainActivity extends Activity {
                 status.setTextColor(online?ACCENT:MUTED);
                 return;
             }
-            if(error.equals("Input expired"))return;
+            if(error.equals("Input expired")){
+                if(endpoint.equals("type")||endpoint.equals("key"))
+                    Toast.makeText(this,"Connection slow. Some keys were missed.",Toast.LENGTH_SHORT).show();
+                return;
+            }
             online=false;
             status.setText("RECONNECTING");
             if(endpoint.equals("ping"))findPC();

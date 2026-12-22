@@ -8,7 +8,7 @@ host = Path(__file__).with_name("sofa.py")
 failures = 0
 while failures < 3:
     start = time.monotonic()
-    result = subprocess.run([sys.executable, str(host)], creationflags=subprocess.CREATE_NO_WINDOW)
+    result = subprocess.run([sys.executable, str(host)], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if result.returncode == 0:
         break
     if result.returncode == 42:

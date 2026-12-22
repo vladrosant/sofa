@@ -1,17 +1,17 @@
 # sofa - a mouse and keyboard for your pc
 
-use your android phone to control your windows pc without getting up from the couch
+use your android phone to control your windows or linux pc without getting up from the couch
 
 ## requirements
 
-- windows with python 3.13
+- windows or linux with python 3.11 or newer
 - android 8 or newer
 - both devices on the same local network
 - jdk 17 or newer and android sdk platform 37 to build the apk
 
 ## installation
 
-### pc
+### windows
 
 clone the repo and run these from the project folder in powershell
 
@@ -21,6 +21,23 @@ powershell -ExecutionPolicy Bypass -File .\install-sofa.ps1 -InstallStartup
 ```
 
 this starts sofa, adds a few shortcuts to your desktop and runs it when you sign in. leave out `-InstallStartup` if you'd rather start it yourself.
+
+### linux
+
+on ubuntu or debian, run these from the project folder
+
+```bash
+sudo apt install python3-venv python3-gi gir1.2-gtk-3.0 iproute2 xdotool
+python3 -m venv --system-site-packages .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python sofa.py
+```
+
+run sofa as your regular desktop user. choose your home network in the sofa window and leave it open. to start it again, run the last command.
+
+sofa remembers connections managed by networkmanager. for other interfaces, **allow once** lasts until you exit sofa or the address disappears.
+
+x11 uses xdotool. on wayland, your desktop needs a remote desktop portal that supports keyboard and pointer access. approve both when asked. linux support is experimental.
 
 ### phone
 
@@ -35,12 +52,12 @@ copy `app/build/outputs/apk/debug/app-debug.apk` to your phone and open it to in
 
 ## pairing
 
-1. right-click the couch icon in the windows tray and select **pair new device**.
+1. select **pair new device** from the couch icon in the windows tray or the sofa window on linux.
 2. open sofa on your phone and allow local network access if asked.
 3. select your pc, enter the pin and tap **pair and remember this phone**.
 4. compare the codes on both screens. if they're the same, tap **codes match**.
 
-you only need to pair once. sofa remembers your pc even if its ip changes.
+sofa remembers one pc at a time, even if its ip changes. to switch computers, go to **manage pc** > **forget pc** and pair again.
 
 if windows marks your home network as public, select **allow this network** in the tray first. if your pc still doesn't show up, enter the address from the pairing window.
 
@@ -49,6 +66,8 @@ if windows marks your home network as public, select **allow this network** in t
 - drag one finger to move the mouse
 - tap to click or use the right click button
 - scroll with two fingers
-- click where you want to type on your pc, type on your phone and tap **send to computer**
+- click where you want to type. **live keys** sends each tap right away
+- tap **shift** for one uppercase letter or **#+=** for symbols
+- for accents, autocorrect or longer messages, use **compose** and tap **send to computer**
 
-right-click the tray icon to pause sofa, forget a phone or exit.
+use the tray icon or linux window to pause sofa, forget a phone or exit.

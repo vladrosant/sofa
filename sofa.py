@@ -1,4 +1,4 @@
-"""Sofa: a small, local-network mouse and keyboard controller for Windows."""
+"""Sofa: a small, local-network mouse and keyboard controller for Windows and Linux."""
 
 from __future__ import annotations
 
@@ -22,8 +22,12 @@ WEB = ROOT / "web"
 STATE_DIR = Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop" / "Sofa" / "Runtime"
 STATE_FILE = STATE_DIR / "session.json"
 sys.path.insert(0, str(ROOT / "work" / "host-libs"))
-import pystray
-from PIL import Image, ImageDraw
+LINUX = sys.platform.startswith("linux")
+if LINUX:
+    import sofa_linux as desktop
+else:
+    import pystray
+    from PIL import Image, ImageDraw
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -36,7 +40,7 @@ restart = False
 shutdown = Event()
 listeners = {}
 profiles = {}
-config = ROOT / "work" / "allowed-network.txt"
+config = desktop.config if LINUX else ROOT / "work" / "allowed-network.txt"
 allowed = config.read_text().strip() if config.exists() else ""
 import sofa_identity as trust_store
 fingerprint = ""
@@ -94,6 +98,9 @@ def send(*inputs: INPUT) -> None:
 
 
 def mouse(dx: int = 0, dy: int = 0, flags: int = MOUSE_MOVE, data: int = 0) -> None:
+    if LINUX:
+        desktop.mouse(dx, dy, flags, ctypes.c_int32(data).value // 120)
+        return
     send(INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(dx, dy, data, flags, 0, None)))
 
 
@@ -101,6 +108,9 @@ def keypress(name: str) -> None:
     vk = KEYS.get(name)
     if vk is None:
         raise ValueError("That key is not available")
+    if LINUX:
+        desktop.key(name)
+        return
     send(INPUT(type=INPUT_KEYBOARD, ki=KEYBDINPUT(vk, 0, 0, 0, None)),
          INPUT(type=INPUT_KEYBOARD, ki=KEYBDINPUT(vk, 0, KEYEVENTF_KEYUP, 0, None)))
 
@@ -108,6 +118,9 @@ def keypress(name: str) -> None:
 def send_text(value: str) -> None:
     if len(value) > 350 or any(not (char.isprintable() or char in "\r\n\t") for char in value):
         raise ValueError("Text must be 350 characters or fewer")
+    if LINUX:
+        desktop.text(value)
+        return
     events: list[INPUT] = []
     for char in value:
         encoded = char.encode("utf-16-le")
@@ -142,7 +155,7 @@ class SofaServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Sofa/1.3"
+    server_version = "Sofa/1.4"
     protocol_version = "HTTP/1.1"
 
     def log_message(self, _format: str, *_args: object) -> None:
@@ -339,6 +352,8 @@ def pairing():
         if paused:
             return {"message":"Resume Sofa in the tray before pairing."}
         if not listeners:
+            if LINUX:
+                return {"message":"Select a trusted network in Sofa and wait for it to connect."}
             return {"message":"No enabled network. Right-click Sofa in the tray and allow your home network. Wait a few seconds and try again."}
         if not PAIRING_PIN or time.monotonic() >= deadline:
             PAIRING_PIN = f"{secrets.randbelow(1000000):06d}"
@@ -346,6 +361,8 @@ def pairing():
         return {"message":f"Find Sofa-{fingerprint[:16]} on your phone\nAddress    https://{next(iter(listeners))}:8765\n\nCheck this code on your phone\n{fingerprint[:16]}\n\nPIN    {PAIRING_PIN}    (one use, {int(deadline-time.monotonic())} seconds left)\n\nOnly pair when both codes match."}
 
 def discover():
+    if LINUX:
+        return desktop.networks()
     cmd = """$ErrorActionPreference='Stop'
     Get-NetConnectionProfile | ForEach-Object {
         $p=$_
@@ -392,12 +409,15 @@ def refresh():
     previous = profiles
     profiles = found
     chosen = next((ip for ip,(ident,cat,_) in found.items() if ident==allowed),None)
-    if not chosen:
+    if not chosen and not LINUX:
         chosen = next((ip for ip,(_,cat,_) in found.items() if cat=="Private"),None)
     for ip,srv in list(listeners.items()):
         if ip!=chosen or previous.get(ip)!=found.get(ip):
             srv.active=False
             listeners.pop(ip)
+            if LINUX and allowed.startswith(desktop.session_prefix) and chosen is None:
+                trust(allowed)(None, None)
+                chosen = None
             PAIRING_PIN=""
             with SESSION_LOCK:
                 SESSIONS.clear()
@@ -437,7 +457,8 @@ def trust(ident):
     def change(icon,item):
         global allowed
         allowed="" if allowed==ident else ident
-        config.write_text(allowed)
+        temporary = LINUX and allowed.startswith(desktop.session_prefix)
+        config.write_text("" if temporary else allowed)
         wake.set()
     return change
 
@@ -447,7 +468,7 @@ def remove_device(token):
     return remove
 
 wake=Event()
-Item=pystray.MenuItem
+Item=None if LINUX else pystray.MenuItem
 
 def menu_items():
     yield Item("Pair new device",lambda: Thread(target=dialog,daemon=True).start(),default=True)
@@ -469,7 +490,7 @@ def menu_items():
     yield Item("Restart Sofa",quit_host)
     yield Item("Exit Sofa",quit_host)
 
-startup_file=Path(os.environ["APPDATA"])/"Microsoft/Windows/Start Menu/Programs/Startup/Sofa.lnk"
+startup_file=Path(os.environ.get("APPDATA","."))/"Microsoft/Windows/Start Menu/Programs/Startup/Sofa.lnk"
 def startup(icon,item):
     if startup_file.exists():
         startup_file.unlink()
@@ -478,13 +499,15 @@ def startup(icon,item):
                           str(ROOT/"install-sofa.ps1"),"-InstallStartup"],creationflags=subprocess.CREATE_NO_WINDOW)
 
 def main():
+    if LINUX:
+        return desktop.run(sys.modules[__name__])
     local=serve("127.0.0.1",ipaddress.ip_network("127.0.0.1/32"))
     global host_key, fingerprint, trusted
     host_key, fingerprint = trust_store.identity()
     trusted = trust_store.load_phones()
     STATE_DIR.mkdir(parents=True,exist_ok=True)
     tmp=STATE_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(dict(pid=os.getpid(),controlKey=CONTROL_KEY,version="1.3")))
+    tmp.write_text(json.dumps(dict(pid=os.getpid(),controlKey=CONTROL_KEY,version="1.4")))
     tmp.replace(STATE_FILE)
     img=Image.new("RGB",(64,64),"#10110f")
     d=ImageDraw.Draw(img)

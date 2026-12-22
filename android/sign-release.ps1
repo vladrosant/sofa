@@ -1,10 +1,13 @@
+param([string]$BuildWorkspace)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$toolRoot = Join-Path $root 'work\toolchain'
+if (-not $BuildWorkspace) { $BuildWorkspace = $root }
+$toolRoot = Join-Path $BuildWorkspace 'work\toolchain'
+New-Item -ItemType Directory -Path (Join-Path $root 'outputs') -Force | Out-Null
 $jdk = (Get-ChildItem -LiteralPath (Join-Path $toolRoot 'jdk') -Directory | Select-Object -First 1).FullName
 $sdk = Join-Path $toolRoot 'android-sdk'
 $gradle = Join-Path $toolRoot 'gradle\gradle-9.6.0\bin\gradle.bat'
-$signingDir = Join-Path $root 'work\sofa-signing'
+$signingDir = Join-Path $BuildWorkspace 'work\sofa-signing'
 $keyStore = Join-Path $signingDir 'sofa-release.p12'
 $passwordFile = Join-Path $signingDir 'password.txt'
 New-Item -ItemType Directory -Path $signingDir -Force | Out-Null
